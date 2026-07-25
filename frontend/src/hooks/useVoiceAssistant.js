@@ -298,7 +298,21 @@ export const useVoiceAssistant = () => {
         role: 'assistant',
         content: result.spoken_response,
         action: result.action,
+        performed_action: result.performed_action,
         timestamp: new Date(),
+        ...(result.news && { news: result.news, topic: result.topic }),
+        ...(result.rate_data && { rate_data: result.rate_data }),
+        ...(result.wiki && { wiki: result.wiki }),
+        ...(result.weather_ml && { weather_ml: result.weather_ml }),
+        ...(result.wiki && { wiki: result.wiki }),
+        ...(result.weather_ml && { weather_ml: result.weather_ml }),
+        ...(result.emails && { emails: result.emails }),
+        ...(result.events && { events: result.events }),
+        ...(result.draft && { draft: result.draft }),
+        ...(result.busy && { busy: result.busy }),
+        ...(result.search && { search: result.search }),
+        ...(result.doc_result && { doc_result: result.doc_result }),
+        ...(result.documents && { documents: result.documents }),
       }]);
 
       if (result.tasks) setTasks(result.tasks);

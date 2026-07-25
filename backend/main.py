@@ -7,9 +7,17 @@ from contextlib import asynccontextmanager
 from database import init_db
 from agent import JarvisAgent
 import tasks as task_db
+from services.news import get_top_headlines
+from services.finance import get_rate, convert
+from services.weather import get_weather
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.interval import IntervalTrigger
+from services.google_auth import is_connected
+from fastapi import File, UploadFile
+import shutil
+from services.rag import ingest_document, query_documents, list_documents, delete_document
+from pathlib import Path
 
 
 scheduler = AsyncIOScheduler()
@@ -86,3 +94,87 @@ async def complete_task(task_id: int):
 @app.get("/health")
 async def health():
     return {"status": "ok", "scheduler": scheduler.running}
+
+
+@app.get("/news")
+async def get_news(topic: Optional[str] = None):
+    result = await get_top_headlines(topic)
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result
+
+
+@app.get("/rates")
+async def get_rates(base: str = "USD", target: str = "EUR"):
+    result = await get_rate(base.upper(), target.upper())
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result
+
+
+@app.get("/convert")
+async def convert_currency(amount: float, base: str = "USD", target: str = "EUR"):
+    result = await convert(amount, base.upper(), target.upper())
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result
+
+
+@app.get("/weather")
+async def get_weather_data(city: Optional[str] = None):
+    result = await get_weather(city)
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result
+
+
+@app.get("/google/connect")
+async def google_connect():
+    from services.google_auth import authenticate
+    try:
+        authenticate()
+        return {"status": "connected"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/google/status")
+async def google_status():
+    from services.google_auth import is_connected
+    return {"connected": is_connected()}
+
+@app.get("/google/callback")
+async def google_callback(code: str):
+    from fastapi.responses import HTMLResponse
+    try:
+        exchange_code(code)
+        return HTMLResponse("""...""")
+    except Exception as e:
+        return HTMLResponse(f"<html><body><h2>❌ Error: {str(e)}</h2></body></html>")
+
+
+@app.post("/documents/upload")
+async def upload_document(file: UploadFile = File(...)):
+    allowed = {".pdf", ".txt"}
+    suffix = Path(file.filename).suffix.lower()
+    if suffix not in allowed:
+        raise HTTPException(status_code=400, detail="Only PDF and TXT files allowed")
+    save_path = Path("uploads") / file.filename
+    with open(save_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    result = await ingest_document(save_path, file.filename)
+    if "error" in result:
+        raise HTTPException(status_code=500, detail=result["error"])
+    return result
+
+
+@app.get("/documents")
+async def get_documents():
+    return list_documents()
+
+
+@app.delete("/documents/{doc_id}")
+async def remove_document(doc_id: str):
+    result = delete_document(doc_id)
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result

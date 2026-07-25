@@ -17,3 +17,14 @@ backend/.env
 
 # OS
 .DS_Store
+# Secrets
+backend/credentials.json
+backend/google_token.json
+backend/spotify_token.json
+
+# Runtime data
+backend/uploads/
+backend/vectorstore/
+backend/jarvis_memory.json
+backend/docs_registry.json
+backend/bm25_index/

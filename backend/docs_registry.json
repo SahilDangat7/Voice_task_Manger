@@ -1,0 +1,28 @@
+{
+  "documents": [
+    {
+      "doc_id": "doc_c42f3cbf",
+      "filename": "1778155720231.pdf",
+      "hash": "c42f3cbf5fcfd565b217f3a62cdc2dea",
+      "chunk_count": 1,
+      "char_count": 6434,
+      "uploaded_at": "2026-05-31T10:46:41.986041"
+    },
+    {
+      "doc_id": "doc_77dc4658",
+      "filename": "Case Study_ Werkstudent_in Sales Operations.pdf",
+      "hash": "77dc46588fef41ec53ae427f8baae34e",
+      "chunk_count": 1,
+      "char_count": 2801,
+      "uploaded_at": "2026-05-31T10:58:32.030982"
+    },
+    {
+      "doc_id": "doc_e1197b9f",
+      "filename": "InterElect - 01 - Introduction and Orientation (2).pdf",
+      "hash": "e1197b9f417c2377f28871b4ed2b2f76",
+      "chunk_count": 1,
+      "char_count": 13810,
+      "uploaded_at": "2026-06-01T11:41:15.439167"
+    }
+  ]
+}

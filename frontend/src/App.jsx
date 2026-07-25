@@ -1,14 +1,13 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
-import JarvisOrb from './components/JarvisOrb';
-import TaskList from './components/TaskList';
+import React, { useEffect, useState, useRef } from 'react';
+import AgentGraph from './components/AgentGraph';
 import Conversation from './components/Conversation';
 import StatusBar from './components/StatusBar';
 import { useVoiceAssistant } from './hooks/useVoiceAssistant';
 import './App.css';
+import DocUpload from './components/DocUpload';
 
-// How many minutes before due time to fire the alert
 const ALERT_MINUTES_BEFORE = 5;
-const CHECK_INTERVAL_MS = 60 * 1000; // check every minute
+const CHECK_INTERVAL_MS = 60 * 1000;
 
 function requestNotificationPermission() {
   if ('Notification' in window && Notification.permission === 'default') {
@@ -18,33 +17,29 @@ function requestNotificationPermission() {
 
 function fireNotification(task) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
-  const n = new Notification(`⏰ Jarvis Reminder`, {
+  const n = new Notification(`Jarvis Reminder`, {
     body: `"${task.title}" is due in ${ALERT_MINUTES_BEFORE} minutes`,
     icon: '/favicon.ico',
-    badge: '/favicon.ico',
-    tag: `jarvis-task-${task.id}`,   // prevents duplicate notifications for same task
+    tag: `jarvis-task-${task.id}`,
     requireInteraction: false,
   });
-
-  // Auto-close after 8 seconds
   setTimeout(() => n.close(), 8000);
 }
 
 export default function App() {
   const {
     status, transcript, interimTranscript, tasks, conversation,
-    error, isWakeWordMode, isBrowserSupported, pendingConfirmation,
+    error, isBrowserSupported, pendingConfirmation,
     startWakeWordListening, activateManually, handleInterruption, resetConversation,
   } = useVoiceAssistant();
 
   const [started, setStarted] = useState(false);
-  const [activePanel, setActivePanel] = useState('conversation');
-
-  // Track which task IDs we've already notified so we don't repeat
   const notifiedRef = useRef(new Set());
 
-  // Request permission on first start
+  const lastAction = conversation.length > 0
+    ? conversation.filter(m => m.role === 'assistant').slice(-1)[0]?.action
+    : null;
+
   const handleStart = () => {
     setStarted(true);
     startWakeWordListening();
@@ -57,43 +52,30 @@ export default function App() {
     else activateManually();
   };
 
-  // Notification checker
   useEffect(() => {
     if (!started) return;
-
     const check = () => {
       const now = new Date();
-
       tasks.forEach(task => {
-        if (task.completed) return;
-        if (!task.datetime) return;
-        if (notifiedRef.current.has(task.id)) return;
-
+        if (task.completed || !task.datetime || notifiedRef.current.has(task.id)) return;
         const due = new Date(task.datetime.replace(' ', 'T'));
         if (isNaN(due)) return;
-
-        const minsUntilDue = (due - now) / 1000 / 60;
-
-        if (minsUntilDue >= 0 && minsUntilDue <= ALERT_MINUTES_BEFORE) {
+        const mins = (due - now) / 1000 / 60;
+        if (mins >= 0 && mins <= ALERT_MINUTES_BEFORE) {
           fireNotification(task);
           notifiedRef.current.add(task.id);
         }
       });
     };
-
-    check(); // run immediately when tasks change
+    check();
     const interval = setInterval(check, CHECK_INTERVAL_MS);
     return () => clearInterval(interval);
   }, [tasks, started]);
 
-  // Reset notified set daily (handles recurring tasks)
   useEffect(() => {
     const midnight = new Date();
     midnight.setHours(24, 0, 0, 0);
-    const msUntilMidnight = midnight - new Date();
-    const timeout = setTimeout(() => {
-      notifiedRef.current = new Set();
-    }, msUntilMidnight);
+    const timeout = setTimeout(() => { notifiedRef.current = new Set(); }, midnight - new Date());
     return () => clearTimeout(timeout);
   }, []);
 
@@ -101,8 +83,8 @@ export default function App() {
     return (
       <div className="unsupported">
         <div className="unsupported-card">
-          <h2>Browser Not Supported</h2>
-          <p>Jarvis requires the Web Speech API. Please use Google Chrome or Microsoft Edge.</p>
+          <h2>Browser not supported</h2>
+          <p>Jarvis requires the Web Speech API. Please use Chrome or Edge.</p>
         </div>
       </div>
     );
@@ -110,104 +92,63 @@ export default function App() {
 
   return (
     <div className="app">
-      <div className="bg-grid" />
-      <div className="bg-glow bg-glow-1" />
-      <div className="bg-glow bg-glow-2" />
-      <div className="bg-glow bg-glow-3" />
-
       <header className="header">
         <div className="header-logo">
-          <span className="logo-j">J</span>
-          <span className="logo-text">ARVIS</span>
+          <div className="logo-mark">J</div>
+          <span className="logo-text">JARVIS</span>
+          <span className="header-tagline">Agent Orchestrator</span>
         </div>
-        <div className="header-tagline">Voice Task Intelligence</div>
         <div className="header-actions">
+          <div className="status-pill">
+            <div className={`status-dot dot-${status}`} />
+            {status === 'wake_listen' ? 'Standby' :
+             status === 'listening' ? 'Listening' :
+             status === 'processing' ? 'Thinking' :
+             status === 'speaking' ? 'Speaking' : 'Idle'}
+          </div>
           <button className="btn-ghost" onClick={resetConversation}>↺ Reset</button>
-          <div className="task-count">{tasks.length} task{tasks.length !== 1 ? 's' : ''}</div>
         </div>
       </header>
 
       <main className="main">
-        <aside className="panel panel-tasks">
-          <div className="panel-header">
-            <span className="panel-title">TASKS</span>
-            <span className="panel-count">{tasks.length}</span>
-          </div>
-          <TaskList tasks={tasks} />
-        </aside>
+        <div className="graph-area" onClick={handleOrbClick}>
+          <AgentGraph
+            status={started ? status : 'idle'}
+            lastAction={lastAction}
+            transcript={started ? transcript : null}
+          />
 
-        <section className="center">
-          <div className="center-top">
-            {!started && (
-              <div className="splash-text">
-                <h1>Hello, I'm <span className="accent">Jarvis</span></h1>
-                <p>Your AI voice task manager.<br />Click the orb to begin.</p>
-              </div>
-            )}
-            {started && transcript && (
-              <div className="last-transcript">
-                <span className="transcript-label">YOU SAID</span>
-                <span className="transcript-text">"{transcript}"</span>
-              </div>
-            )}
-          </div>
-
-          <div className="orb-section">
-            <JarvisOrb
-              status={started ? status : 'idle'}
-              onClick={handleOrbClick}
-              interimTranscript={interimTranscript}
-            />
-          </div>
-
-          <div className="center-bottom">
+          <div className="graph-bottom">
             {interimTranscript && (
-              <div className="interim-display">
-                <span className="interim-text">{interimTranscript}</span>
-              </div>
+              <div className="interim-display">{interimTranscript}</div>
             )}
             {pendingConfirmation && (
               <div className="confirmation-badge">
-                ⚠ Awaiting confirmation — say "Yes" or "No"
+                Awaiting confirmation — say Yes or No
               </div>
             )}
-            <StatusBar
-              status={started ? status : 'idle'}
-              error={error}
-              onDismissError={() => {}}
-            />
             <div className="hint-pills">
-              <span className="hint-pill">"Create a task for gym tomorrow at 7 AM"</span>
-              <span className="hint-pill">"What are my tasks today?"</span>
-              <span className="hint-pill">"Delete the gym task"</span>
+              <span className="hint-pill">"What's the weather tomorrow?"</span>
+              <span className="hint-pill">"Convert 100 USD to AED"</span>
+              <span className="hint-pill">"Latest AI news"</span>
+              <span className="hint-pill">"Who is Nikola Tesla?"</span>
             </div>
           </div>
-        </section>
+        </div>
 
-        <aside className="panel panel-conversation">
-          <div className="panel-header">
-            <span className="panel-title">CONVERSATION</span>
-            <span className="panel-count">{conversation.length}</span>
-          </div>
-          <Conversation messages={conversation} interimTranscript={interimTranscript} />
+        <aside className="panel-conversation">
+        <div className="panel-header">
+        <span className="panel-title">Conversation</span>
+        <span className="panel-count">{conversation.length}</span>
+        </div>
+        <DocUpload onUploaded={() => {}} />
+        <Conversation messages={conversation} interimTranscript={interimTranscript} />
         </aside>
       </main>
 
       <nav className="mobile-nav">
-        <button
-          className={`mobile-nav-btn ${activePanel === 'tasks' ? 'active' : ''}`}
-          onClick={() => setActivePanel('tasks')}
-        >
-          📋 Tasks
-        </button>
         <button className="mobile-nav-orb" onClick={handleOrbClick}>
-          <div className={`mobile-orb-dot status-${status}`} />
-        </button>
-        <button
-          className={`mobile-nav-btn ${activePanel === 'conversation' ? 'active' : ''}`}
-          onClick={() => setActivePanel('conversation')}
-        >
-          💬 Chat
+          <div className="mobile-orb-dot" />
         </button>
       </nav>
     </div>

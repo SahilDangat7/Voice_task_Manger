@@ -1,0 +1,39 @@
+{
+  "user": {
+    "name": "Sahil",
+    "location": "Berlin And I Am Currently Posturing My Master'S In Data Science",
+    "timezone": "Europe/Berlin",
+    "email": null,
+    "preferences": {},
+    "contacts": {}
+  },
+  "facts": [
+    {
+      "fact": "Data Science, Berlin",
+      "date": "2026-05-29",
+      "timestamp": "2026-05-29T20:41:05.818033"
+    },
+    {
+      "fact": "job applications",
+      "date": "2026-05-29",
+      "timestamp": "2026-05-29T20:41:17.074044"
+    },
+    {
+      "fact": "Mumbai, Maharashtra, India",
+      "date": "2026-05-29",
+      "timestamp": "2026-05-29T20:41:24.043985"
+    },
+    {
+      "fact": "25",
+      "date": "2026-05-29",
+      "timestamp": "2026-05-29T20:41:42.975207"
+    },
+    {
+      "fact": "User has document: Case Study_ Werkstudent_in Sales Operations.pdf,1778155720231.pdf",
+      "date": "2026-06-01",
+      "timestamp": "2026-06-01T11:29:00.629162"
+    }
+  ],
+  "session_summaries": [],
+  "last_updated": "2026-06-01T11:29:00.629185"
+}

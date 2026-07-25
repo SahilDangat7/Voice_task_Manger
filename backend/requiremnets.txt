@@ -5,3 +5,14 @@ python-dotenv
 pydantic
 apscheduler
 rapidfuzz
+google-auth
+google-auth-oauthlib
+google-auth-httplib2
+google-api-python-client
+tavily-python
+pymupdf
+sentence-transformers
+chromadb
+rank-bm25
+numpy
+scikit-learn
